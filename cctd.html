@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Critter Crawl Defence — Knowledgebase</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #1a1a1a; color: #c8c8c8; font-family: 'DM Sans', sans-serif; font-size: 14px; }
+  a { color: inherit; }
+
+  /* ── LAYOUT ── */
+  #tabbar {
+    position: sticky; top: 0; z-index: 10;
+    background: #1a1a1a; border-bottom: 1px solid #333;
+    padding: 16px 20px 0;
+  }
+  #tabbar-title {
+    font-family: 'Space Mono', monospace; font-size: 9px; color: #666;
+    letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 12px;
+  }
+  #tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 7px 13px; border-radius: 5px 5px 0 0; border: none; cursor: pointer;
+    font-size: 11px; font-family: 'Space Mono', monospace; font-weight: 400;
+    background: #222; color: #999;
+    border-bottom: 2px solid transparent;
+    transition: color 0.1s, background 0.1s;
+  }
+  .tab-btn.active {
+    font-weight: 700; background: #2e2e2e; color: #f0f0f0;
+    border-bottom: 2px solid #EF9F27;
+  }
+  #content { max-width: 700px; margin: 0 auto; padding: 20px 16px 60px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── SECTION HEAD ── */
+  .sh {
+    font-size: 10px; font-family: 'Space Mono', monospace; color: #777;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    margin-bottom: 10px; margin-top: 8px; padding-bottom: 6px;
+    border-bottom: 1px solid #333;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: #242424; border: 1px solid #333; border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 10px; overflow: hidden;
+  }
+  .card-title {
+    font-size: 10px; font-weight: 700; color: #888; margin-bottom: 12px;
+    font-family: 'Space Mono', monospace; letter-spacing: 0.12em;
+  }
+
+  /* ── ROW ── */
+  .row {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #333;
+  }
+  .row.last { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+  .row-label {
+    min-width: 118px; flex-shrink: 0; font-size: 10px; color: #777;
+    font-family: 'Space Mono', monospace; text-transform: uppercase;
+    letter-spacing: 0.08em; padding-top: 3px; line-height: 1.5;
+  }
+  .row-val { flex: 1; font-size: 13px; color: #c8c8c8; line-height: 1.65; }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: #333; margin: 12px 0; }
+
+  /* ── TEXT HELPERS ── */
+  .hi { color: #f0f0f0; font-weight: 500; }
+  .muted { color: #aaa; font-size: 13px; line-height: 1.65; }
+  .pending { font-size: 12px; color: #999; font-style: italic; line-height: 1.7; }
+
+  /* ── TYPE PILL ── */
+  .type-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 11px; border-radius: 99px; font-size: 12px; font-weight: 700;
+    font-family: 'Space Mono', monospace; white-space: nowrap; vertical-align: middle;
+  }
+  .type-pill.small { gap: 4px; padding: 2px 8px; font-size: 11px; }
+  .type-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .type-pill.small .type-dot { width: 5px; height: 5px; }
+
+  /* Element pill colours */
+  .pill-Physical { background:#2C2C2A; color:#D3D1C7; border:1px solid #88878033; }
+  .dot-Physical  { background:#888780; }
+  .pill-Fire     { background:#5C2E00; color:#FAC775; border:1px solid #EF9F2733; }
+  .dot-Fire      { background:#EF9F27; }
+  .pill-Ice      { background:#0A3860; color:#B5D4F4; border:1px solid #378ADD33; }
+  .dot-Ice       { background:#378ADD; }
+  .pill-Toxic    { background:#1E4208; color:#C0DD97; border:1px solid #63992233; }
+  .dot-Toxic     { background:#639922; }
+  .pill-Explosive{ background:#6B1818; color:#F7C1C1; border:1px solid #E24B4A33; }
+  .dot-Explosive { background:#E24B4A; }
+  .pill-Prism    { background:#2E2875; color:#CECBF6; border:1px solid #7F77DD33; }
+  .dot-Prism     { background:#7F77DD; }
+  .pill-Lightning{ background:#6B3C00; color:#FAD690; border:1px solid #C98B1A33; }
+  .dot-Lightning { background:#C98B1A; }
+  .pill-Stellar  { background:#3A1E00; color:#FAD690; border:1px solid #EF9F2733; }
+  .dot-Stellar   { background:#EF9F27; }
+  .pill-Abyssal  { background:#1C1850; color:#CECBF6; border:1px solid #AFA9EC33; }
+  .dot-Abyssal   { background:#AFA9EC; }
+
+  /* ── STATUS PILL ── */
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 1px 8px; border-radius: 5px; font-size: 12px; font-weight: 700;
+    font-family: 'Space Mono', monospace; white-space: nowrap; vertical-align: middle;
+  }
+  .sp-Burn        { background:#3D1A00; color:#FF8C42; border:1px solid #EF9F2755; }
+  .sp-Frost       { background:#071E3D; color:#7EC8F4; border:1px solid #378ADD55; }
+  .sp-Blighted    { background:#142B05; color:#9DDA58; border:1px solid #63992255; }
+  .sp-Knockback   { background:#3D0C0C; color:#FF6B6B; border:1px solid #E24B4A55; }
+  .sp-Refracted   { background:#1A1660; color:#B8B3FF; border:1px solid #7F77DD55; }
+  .sp-Charged     { background:#3D2000; color:#FFB347; border:1px solid #C98B1A55; }
+  .sp-StarStruck  { background:#2A1500; color:#FFD580; border:1px solid #EF9F2755; }
+  .sp-Cursed      { background:#120F3A; color:#9B8FE8; border:1px solid #AFA9EC55; }
+
+  /* ── KEYWORD TAG ── */
+  .kw {
+    display: inline; padding: 0px 5px; border-radius: 4px;
+    font-size: 0.88em; font-weight: 700; font-family: 'Space Mono', monospace;
+    vertical-align: baseline; white-space: nowrap;
+  }
+  .kw-DoT       { background:#2A1500; color:#FF9A3C; border:1px solid #FF9A3C44; }
+  .kw-AoE       { background:#1A0C0C; color:#FF6B6B; border:1px solid #FF6B6B44; }
+  .kw-DPS       { background:#0A2A1A; color:#4DDB91; border:1px solid #4DDB9144; }
+  .kw-crit      { background:#2A1A00; color:#FFD166; border:1px solid #FFD16644; }
+  .kw-pierce    { background:#0D1A2A; color:#64B5F6; border:1px solid #64B5F644; }
+  .kw-chain     { background:#1A1000; color:#C98B1A; border:1px solid #C98B1A44; }
+  .kw-stun      { background:#1A0A1A; color:#CE93D8; border:1px solid #CE93D844; }
+  .kw-slow      { background:#071E3D; color:#7EC8F4; border:1px solid #7EC8F444; }
+  .kw-Cardboard { background:#2A2000; color:#C8A951; border:1px solid #C8A95155; }
+  .kw-Brittle   { background:#1A1500; color:#FFD166; border:1px solid #FFD16644; }
+  .kw-EnergyShield { background:#0A1A2A; color:#7EC8F4; border:1px solid #7EC8F455; }
+  .kw-knockback { background:#3D0C0C; color:#FF6B6B; border:1px solid #E24B4A44; }
+  .kw-CC        { background:#1A0A1A; color:#CE93D8; border:1px solid #CE93D844; }
+
+  /* ── STAT BOX ── */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .stat-box {
+    background: #1c1c1c; border-radius: 6px; padding: 8px 12px;
+    border: 1px solid #333; display: flex; flex-direction: column; gap: 2px;
+  }
+  .stat-label { font-size: 9px; color: #777; font-family: 'Space Mono', monospace; letter-spacing: 0.1em; text-transform: uppercase; }
+  .stat-value { font-size: 14px; color: #e8e8e8; font-weight: 700; font-family: 'Space Mono', monospace; }
+
+  /* ── DESIGN NOTE BOX ── */
+  .design-note {
+    margin-top: 10px; padding: 10px 12px;
+    background: #1c1c1c; border-radius: 6px; border: 1px solid #333;
+  }
+  .design-note-label {
+    font-size: 9px; color: #777; font-family: 'Space Mono', monospace;
+    letter-spacing: 0.1em; margin-bottom: 4px;
+  }
+  .design-note-body { font-size: 12px; color: #aaa; line-height: 1.7; }
+
+  /* ── MISC ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .check-item { display: flex; gap: 7px; margin-bottom: 7px; align-items: flex-start; }
+  .check-mark { font-size: 11px; flex-shrink: 0; margin-top: 1px; }
+  .check-text { font-size: 12px; color: #c8c8c8; line-height: 1.6; }
+  .arrow { color: #555; font-size: 18px; font-weight: 300; }
+  .triangle-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  pre { font-family: 'Space Mono', monospace; font-size: 11px; color: #aaa; line-height: 2; white-space: pre-wrap; margin: 0; }
+  code { background: #1c1c1c; border-radius: 3px; padding: 1px 5px; font-family: 'Space Mono', monospace; font-size: 11px; }
+  ol { padding-left: 20px; }
+  ol li { font-size: 13px; color: #c8c8c8; margin-bottom: 10px; line-height: 1.7; padding-left: 4px; }
+  .counter-ref-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .counter-ref-item { display: flex; align-items: center; gap: 6px; padding: 6px 4px; border-bottom: 1px solid #333; }
+  .counter-ref-item.last { border-bottom: none; }
+  .beats-label { font-size: 10px; color: #777; font-family: 'Space Mono', monospace; }
+  .beats-green { color: #639922; font-size: 10px; font-family: 'Space Mono', monospace; }
+  .beats-red   { color: #E24B4A; font-size: 10px; font-family: 'Space Mono', monospace; }
+  .beats-grey  { color: #999;    font-size: 10px; font-family: 'Space Mono', monospace; }
+  .open-q { display: flex; gap: 8px; margin-bottom: 9px; align-items: flex-start; }
+  .open-q-mark { color: #E24B4A; font-size: 12px; flex-shrink: 0; font-family: 'Space Mono', monospace; margin-top: 1px; }
+  .open-q-text { font-size: 12px; color: #aaa; line-height: 1.7; font-style: italic; }
+  .targeting-row { display: flex; gap: 12px; padding: 8px 0; align-items: center; }
+  .targeting-mode { min-width: 88px; font-size: 12px; font-weight: 700; font-family: 'Space Mono', monospace; }
+  .tag-mutual { color: #555; font-size: 22px; font-weight: 200; }
+  .mutual-label { font-size: 11px; color: #777; font-family: 'Space Mono', monospace; }
+  .tbd { color: #C98B1A; font-family: 'Space Mono', monospace; font-size: 12px; }
+  .sacred-pool { color: #FFD580; font-weight: 700; font-family: 'Space Mono', monospace; }
+  .curse-pulse  { color: #9B8FE8; font-weight: 700; font-family: 'Space Mono', monospace; }
+  .mono { font-family: 'Space Mono', monospace; }
+</style>
+</head>
+<body>
+
+<div id="tabbar">
+  <div id="tabbar-title">CRITTER CRAWL DEFENCE — KNOWLEDGEBASE v1</div>
+  <div id="tabs">
+    <button class="tab-btn active" onclick="switchTab(0)">Damage Types</button>
+    <button class="tab-btn" onclick="switchTab(1)">Counter System</button>
+    <button class="tab-btn" onclick="switchTab(2)">Death Effects</button>
+    <button class="tab-btn" onclick="switchTab(3)">Tower Creatures</button>
+    <button class="tab-btn" onclick="switchTab(4)">Enemy Creatures</button>
+    <button class="tab-btn" onclick="switchTab(5)">Placement &amp; Grid</button>
+    <button class="tab-btn" onclick="switchTab(6)">Architecture</button>
+    <button class="tab-btn" onclick="switchTab(7)">Design Philosophy</button>
+  </div>
+</div>
+
+<div id="content">
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 0 — DAMAGE TYPES
+     ══════════════════════════════════════════════════════════ -->
+<div class="tab-panel active" id="panel-0">
+  <div class="sh">All damage types — mechanics &amp; interactions</div>
+
+  <!-- Physical -->
+  <div class="card" style="border-color:#88878033">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Physical"><span class="type-dot dot-Physical"></span>Physical</span>
+    </div>
+    <div class="row"><div class="row-label">Damage style</div><div class="row-val hi">High raw damage, single target</div></div>
+    <div class="row"><div class="row-label">Armor effect</div><div class="row-val">Heavily resisted by <span class="kw kw-Cardboard">Cardboard</span>. Crits vs <span class="kw kw-Brittle">Brittle</span> (Ice-frozen) <span class="kw kw-Cardboard">Cardboard</span>.</div></div>
+    <div class="row"><div class="row-label">Status effect</div><div class="row-val muted">None</div></div>
+    <div class="row last"><div class="row-label">Type matchups</div><div class="row-val muted">Neutral — no counter relationships</div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body">The neutral baseline. No counter bonuses, no weaknesses in the type system. Effectiveness gated entirely by <span class="kw kw-Cardboard">Cardboard</span> armor — relies on Ice allies to make <span class="kw kw-Cardboard">Cardboard</span> <span class="kw kw-Brittle">Brittle</span> first.</div></div>
+  </div>
+
+  <!-- Fire -->
+  <div class="card" style="border-color:#EF9F272a">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Fire"><span class="type-dot dot-Fire"></span>Fire</span>
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:10px;color:#777;font-family:'Space Mono',monospace">STATUS</span><span class="status-pill sp-Burn">Burn</span></div>
+    </div>
+    <div class="row"><div class="row-label">Damage style</div><div class="row-val hi">High <span class="kw kw-DoT">DoT</span>, short duration</div></div>
+    <div class="row"><div class="row-label">Armor effect</div><div class="row-val">Permanently melts <span class="kw kw-Cardboard">Cardboard</span>, reducing its defensive rating.</div></div>
+    <div class="row"><div class="row-label">Status effect</div><div class="row-val"><span class="status-pill sp-Burn">Burn</span> <span class="muted">— Damage over time</span></div></div>
+    <div class="row last"><div class="row-label">Type matchups</div><div class="row-val"><span class="beats-green">BEATS</span> &nbsp;<span class="type-pill small pill-Ice"><span class="type-dot dot-Ice"></span>Ice</span>&nbsp;&nbsp;<span class="beats-red" style="margin-left:4px">LOSES TO</span> &nbsp;<span class="type-pill small pill-Toxic"><span class="type-dot dot-Toxic"></span>Toxic</span></div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body">Primary <span class="kw kw-Cardboard">Cardboard</span> shredder. Short <span class="status-pill sp-Burn" style="font-size:10px;padding:0 5px">Burn</span> window requires re-application. Combos with Physical critters after armor is stripped.</div></div>
+  </div>
+
+  <!-- Ice -->
+  <div class="card" style="border-color:#378ADD2a">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Ice"><span class="type-dot dot-Ice"></span>Ice</span>
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:10px;color:#777;font-family:'Space Mono',monospace">STATUS</span><span class="status-pill sp-Frost">Frost</span></div>
+    </div>
+    <div class="row"><div class="row-label">Damage style</div><div class="row-val hi">Strong <span class="kw kw-slow">slow</span>, short duration</div></div>
+    <div class="row"><div class="row-label">Armor effect</div><div class="row-val">Makes <span class="kw kw-Cardboard">Cardboard</span> <span class="kw kw-Brittle">Brittle</span> — enables Physical <span class="kw kw-crit">crit</span>s.</div></div>
+    <div class="row"><div class="row-label">Status effect</div><div class="row-val"><span class="status-pill sp-Frost">Frost</span> <span class="muted">— Movement speed reduced</span></div></div>
+    <div class="row last"><div class="row-label">Type matchups</div><div class="row-val"><span class="beats-green">BEATS</span> &nbsp;<span class="type-pill small pill-Toxic"><span class="type-dot dot-Toxic"></span>Toxic</span>&nbsp;&nbsp;<span class="beats-red" style="margin-left:4px">LOSES TO</span> &nbsp;<span class="type-pill small pill-Fire"><span class="type-dot dot-Fire"></span>Fire</span></div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body"><span class="kw kw-CC">CC</span> specialist. Slowing enemies dramatically extends all towers' window to fire. Enables Physical <span class="kw kw-crit">crit</span> combos via <span class="kw kw-Brittle">Brittle</span> <span class="kw kw-Cardboard">Cardboard</span>.</div></div>
+  </div>
+
+  <!-- Toxic -->
+  <div class="card" style="border-color:#6399222a">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Toxic"><span class="type-dot dot-Toxic"></span>Toxic</span>
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:10px;color:#777;font-family:'Space Mono',monospace">STATUS</span><span class="status-pill sp-Blighted">Blighted</span></div>
+    </div>
+    <div class="row"><div class="row-label">Damage style</div><div class="row-val hi">Weak <span class="kw kw-DoT">DoT</span>, very long duration</div></div>
+    <div class="row"><div class="row-label">Armor effect</div><div class="row-val">Bypasses <span class="kw kw-Cardboard">Cardboard</span> entirely — hits internal health directly.</div></div>
+    <div class="row"><div class="row-label">Status effect</div><div class="row-val"><span class="status-pill sp-Blighted">Blighted</span> <span class="muted">— <span class="kw kw-DoT">DoT</span> + persistent <span class="kw kw-slow">slow</span></span></div></div>
+    <div class="row last"><div class="row-label">Type matchups</div><div class="row-val"><span class="beats-green">BEATS</span> &nbsp;<span class="type-pill small pill-Fire"><span class="type-dot dot-Fire"></span>Fire</span>&nbsp;&nbsp;<span class="beats-red" style="margin-left:4px">LOSES TO</span> &nbsp;<span class="type-pill small pill-Ice"><span class="type-dot dot-Ice"></span>Ice</span></div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body">Armor-ignore specialist. Weaker upfront but combines <span class="kw kw-DoT">DoT</span> with a persistent <span class="kw kw-slow">slow</span>. Ideal vs tanky <span class="kw kw-Cardboard">Cardboard</span>-heavy enemies.</div></div>
+  </div>
+
+  <!-- Explosive -->
+  <div class="card" style="border-color:#E24B4A2a">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Explosive"><span class="type-dot dot-Explosive"></span>Explosive</span>
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:10px;color:#777;font-family:'Space Mono',monospace">STATUS</span><span class="status-pill sp-Knockback">Knockback</span></div>
+    </div>
+    <div class="row"><div class="row-label">Damage style</div><div class="row-val hi">Medium damage, circular <span class="kw kw-AoE">AoE</span></div></div>
+    <div class="row"><div class="row-label">Armor effect</div><div class="row-val muted">No armor interaction.</div></div>
+    <div class="row"><div class="row-label">Status effect</div><div class="row-val"><span class="status-pill sp-Knockback">Knockback</span> <span class="muted">— Pushes enemies back along track</span></div></div>
+    <div class="row last"><div class="row-label">Type matchups</div><div class="row-val"><span class="beats-green">BEATS</span> &nbsp;<span class="type-pill small pill-Prism"><span class="type-dot dot-Prism"></span>Prism</span>&nbsp;&nbsp;<span class="beats-red" style="margin-left:4px">LOSES TO</span> &nbsp;<span class="type-pill small pill-Lightning"><span class="type-dot dot-Lightning"></span>Lightning</span></div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body">Swarm clearer. <span class="kw kw-knockback">Knockback</span> buys time for other towers to fire more shots. Damage is consistent regardless of enemy armor type.</div></div>
+  </div>
+
+  <!-- Prism -->
+  <div class="card" style="border-color:#7F77DD2a">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Prism"><span class="type-dot dot-Prism"></span>Prism</span>
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:10px;color:#777;font-family:'Space Mono',monospace">STATUS</span><span class="status-pill sp-Refracted">Refracted</span></div>
+    </div>
+    <div class="row"><div class="row-label">Damage style</div><div class="row-val hi">High damage, slow attack speed</div></div>
+    <div class="row"><div class="row-label">Armor effect</div><div class="row-val">Reduced vs <span class="kw kw-Cardboard">Cardboard</span>. Significantly increased vs <span class="kw kw-EnergyShield">Energy Shield</span>.</div></div>
+    <div class="row"><div class="row-label">Status effect</div><div class="row-val"><span class="status-pill sp-Refracted">Refracted</span> <span class="muted">— Beam fractures on impact — shards reflect off the hit enemy in random directions</span></div></div>
+    <div class="row last"><div class="row-label">Type matchups</div><div class="row-val"><span class="beats-green">BEATS</span> &nbsp;<span class="type-pill small pill-Lightning"><span class="type-dot dot-Lightning"></span>Lightning</span>&nbsp;&nbsp;<span class="beats-red" style="margin-left:4px">LOSES TO</span> &nbsp;<span class="type-pill small pill-Explosive"><span class="type-dot dot-Explosive"></span>Explosive</span></div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body"><span class="kw kw-EnergyShield">Energy Shield</span> specialist. <span class="status-pill sp-Refracted" style="font-size:10px;padding:0 5px">Refracted</span> shards bounce off the initial target and can strike nearby enemies — damage falls off on shards. Poor into <span class="kw kw-Cardboard">Cardboard</span> — pair with Fire to strip armor first.</div></div>
+  </div>
+
+  <!-- Lightning -->
+  <div class="card" style="border-color:#C98B1A2a">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Lightning"><span class="type-dot dot-Lightning"></span>Lightning</span>
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:10px;color:#777;font-family:'Space Mono',monospace">STATUS</span><span class="status-pill sp-Charged">Charged</span></div>
+    </div>
+    <div class="row"><div class="row-label">Damage style</div><div class="row-val hi"><span class="kw kw-chain">chain</span> between 3–5 nearby enemies</div></div>
+    <div class="row"><div class="row-label">Armor effect</div><div class="row-val">Build-up bar fills on hits; triggers brief <span class="kw kw-stun">stun</span> on survivors when full.</div></div>
+    <div class="row"><div class="row-label">Status effect</div><div class="row-val"><span class="status-pill sp-Charged">Charged</span> <span class="muted">— Increases <span class="kw kw-crit">crit</span> hit chance on target</span></div></div>
+    <div class="row last"><div class="row-label">Type matchups</div><div class="row-val"><span class="beats-green">BEATS</span> &nbsp;<span class="type-pill small pill-Explosive"><span class="type-dot dot-Explosive"></span>Explosive</span>&nbsp;&nbsp;<span class="beats-red" style="margin-left:4px">LOSES TO</span> &nbsp;<span class="type-pill small pill-Prism"><span class="type-dot dot-Prism"></span>Prism</span></div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body">Best in dense waves where <span class="kw kw-chain">chain</span> jumps hit many targets. <span class="status-pill sp-Charged" style="font-size:10px;padding:0 5px">Charged</span> stacks with <span class="kw kw-crit">crit</span> synergies. The <span class="kw kw-stun">stun</span> proc on clustered enemies is a massive utility bonus.</div></div>
+  </div>
+
+  <!-- Stellar -->
+  <div class="card" style="border-color:#EF9F272a">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Stellar"><span class="type-dot dot-Stellar"></span>Stellar</span>
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:10px;color:#777;font-family:'Space Mono',monospace">STATUS</span><span class="status-pill sp-StarStruck">Star-Struck</span></div>
+    </div>
+    <div class="row"><div class="row-label">Damage style</div><div class="row-val hi">Reduced vs Normal &amp; Stellar. Boosted vs Abyssal.</div></div>
+    <div class="row"><div class="row-label">Armor effect</div><div class="row-val muted">No specific armor interaction.</div></div>
+    <div class="row"><div class="row-label">Status effect</div><div class="row-val"><span class="status-pill sp-StarStruck">Star-Struck</span> <span class="muted">— Enemy reverses direction and damages enemies it collides with</span></div></div>
+    <div class="row last"><div class="row-label">Type matchups</div><div class="row-val"><span class="beats-grey">MUTUAL</span> &nbsp;<span class="type-pill small pill-Abyssal"><span class="type-dot dot-Abyssal"></span>Abyssal</span></div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body">Late-game Abyssal counter. <span class="status-pill sp-StarStruck" style="font-size:10px;padding:0 5px">Star-Struck</span> is uniquely disruptive — reversed enemies deal friendly fire into the wave behind them.</div></div>
+  </div>
+
+  <!-- Abyssal -->
+  <div class="card" style="border-color:#AFA9EC2a">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Abyssal"><span class="type-dot dot-Abyssal"></span>Abyssal</span>
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:10px;color:#777;font-family:'Space Mono',monospace">STATUS</span><span class="status-pill sp-Cursed">Cursed</span></div>
+    </div>
+    <div class="row"><div class="row-label">Damage style</div><div class="row-val hi">Reduced vs Normal &amp; Abyssal. Boosted vs Stellar.</div></div>
+    <div class="row"><div class="row-label">Armor effect</div><div class="row-val muted">No specific armor interaction.</div></div>
+    <div class="row"><div class="row-label">Status effect</div><div class="row-val"><span class="status-pill sp-Cursed">Cursed</span> <span class="muted">— Target takes increased damage from all sources</span></div></div>
+    <div class="row last"><div class="row-label">Type matchups</div><div class="row-val"><span class="beats-grey">MUTUAL</span> &nbsp;<span class="type-pill small pill-Stellar"><span class="type-dot dot-Stellar"></span>Stellar</span></div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body"><span class="status-pill sp-Cursed" style="font-size:10px;padding:0 5px">Cursed</span> is multiplicative — amplifies every other tower's output on the target. Ideal as a debuffer paired with high-<span class="kw kw-DPS">DPS</span> critters.</div></div>
+  </div>
+
+  <div class="sh">Armor &amp; shield types</div>
+  <div class="card"><div class="card-title">CARDBOARD ARMOR</div>
+    <div class="row"><div class="row-label">Primary counters</div><div class="row-val" style="display:flex;gap:5px;flex-wrap:wrap"><span class="type-pill small pill-Fire"><span class="type-dot dot-Fire"></span>Fire</span><span class="type-pill small pill-Toxic"><span class="type-dot dot-Toxic"></span>Toxic</span></div></div>
+    <div class="row"><div class="row-label">Ice interaction</div><div class="row-val">Makes <span class="kw kw-Cardboard">Cardboard</span> <span class="kw kw-Brittle">Brittle</span> — enables Physical <span class="kw kw-crit">crit</span>s</div></div>
+    <div class="row last"><div class="row-label">Prism penalty</div><div class="row-val muted">Reduced damage vs Cardboard</div></div>
+  </div>
+  <div class="card"><div class="card-title">ENERGY SHIELD</div>
+    <div class="row"><div class="row-label">Primary counter</div><div class="row-val"><span class="type-pill small pill-Prism"><span class="type-dot dot-Prism"></span>Prism</span></div></div>
+    <div class="row last"><div class="row-label">Description</div><div class="row-val muted">High-tech or magical barrier. All other types deal reduced or standard damage.</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 1 — COUNTER SYSTEM
+     ══════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="panel-1">
+  <div class="sh">How type advantage works</div>
+  <div class="card">
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.7">
+      Tower type A deals <span class="hi">bonus damage</span> to enemies of type B when A counters B.
+      <span class="type-pill small pill-Physical" style="margin:0 4px"><span class="type-dot dot-Physical"></span>Physical</span>
+      is permanently neutral — no counter bonuses, no weaknesses.
+      <span class="tbd">Multiplier: TBD (1.5× or 2× pending)</span>
+    </div>
+  </div>
+
+  <div class="sh">Thermal triangle</div>
+  <div class="card">
+    <div style="font-size:10px;color:#777;font-family:'Space Mono',monospace;letter-spacing:0.12em;margin-bottom:10px">THERMAL TRIANGLE</div>
+    <div class="triangle-row">
+      <span class="type-pill pill-Fire"><span class="type-dot dot-Fire"></span>Fire</span>
+      <span class="arrow">→</span>
+      <span class="type-pill pill-Ice"><span class="type-dot dot-Ice"></span>Ice</span>
+      <span class="arrow">→</span>
+      <span class="type-pill pill-Toxic"><span class="type-dot dot-Toxic"></span>Toxic</span>
+      <span style="color:#555;font-size:13px;margin-left:2px">→ loops</span>
+    </div>
+    <div style="font-size:12px;color:#aaa;line-height:1.7">Fire melts Ice's freeze. Ice freezes Toxic's spore spread. Toxic soaks through Fire's heat resistance directly.</div>
+  </div>
+
+  <div class="sh">Energy triangle</div>
+  <div class="card">
+    <div style="font-size:10px;color:#777;font-family:'Space Mono',monospace;letter-spacing:0.12em;margin-bottom:10px">ENERGY TRIANGLE</div>
+    <div class="triangle-row">
+      <span class="type-pill pill-Explosive"><span class="type-dot dot-Explosive"></span>Explosive</span>
+      <span class="arrow">→</span>
+      <span class="type-pill pill-Prism"><span class="type-dot dot-Prism"></span>Prism</span>
+      <span class="arrow">→</span>
+      <span class="type-pill pill-Lightning"><span class="type-dot dot-Lightning"></span>Lightning</span>
+      <span style="color:#555;font-size:13px;margin-left:2px">→ loops</span>
+    </div>
+    <div style="font-size:12px;color:#aaa;line-height:1.7">Explosions scatter <span class="status-pill sp-Refracted" style="font-size:10px;padding:0 5px">Refracted</span> beams. Focused light dissipates electrical <span class="status-pill sp-Charged" style="font-size:10px;padding:0 5px">Charged</span> buildup. Lightning <span class="kw kw-stun">stun</span> detonates unstable ordnance early.</div>
+  </div>
+
+  <div class="sh">Cosmic opposition</div>
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+      <span class="type-pill pill-Stellar"><span class="type-dot dot-Stellar"></span>Stellar</span>
+      <span class="tag-mutual">↔</span>
+      <span class="type-pill pill-Abyssal"><span class="type-dot dot-Abyssal"></span>Abyssal</span>
+      <span class="mutual-label">MUTUAL BONUS DAMAGE</span>
+    </div>
+    <div style="font-size:12px;color:#aaa;line-height:1.7">
+      Both deal reduced damage to Normal enemies — late-game specialist types only. Neither fits the triangles; they exist as a binary opposition.
+      <span class="status-pill sp-StarStruck">Star-Struck</span> and <span class="status-pill sp-Cursed">Cursed</span> are their respective attack status effects.
+      On death, Stellar leaves a <span class="sacred-pool">Sacred Pool</span> while Abyssal pulses a <span class="curse-pulse">Curse Pulse</span>.
+    </div>
+  </div>
+
+  <div class="sh">Full counter reference</div>
+  <div class="card">
+    <div class="counter-ref-grid">
+      <div class="counter-ref-item"><span class="type-pill small pill-Fire"><span class="type-dot dot-Fire"></span>Fire</span><span style="color:#555;font-size:14px">→</span><span class="beats-label">BEATS</span><span class="type-pill small pill-Ice"><span class="type-dot dot-Ice"></span>Ice</span></div>
+      <div class="counter-ref-item"><span class="type-pill small pill-Ice"><span class="type-dot dot-Ice"></span>Ice</span><span style="color:#555;font-size:14px">→</span><span class="beats-label">BEATS</span><span class="type-pill small pill-Toxic"><span class="type-dot dot-Toxic"></span>Toxic</span></div>
+      <div class="counter-ref-item"><span class="type-pill small pill-Toxic"><span class="type-dot dot-Toxic"></span>Toxic</span><span style="color:#555;font-size:14px">→</span><span class="beats-label">BEATS</span><span class="type-pill small pill-Fire"><span class="type-dot dot-Fire"></span>Fire</span></div>
+      <div class="counter-ref-item"><span class="type-pill small pill-Explosive"><span class="type-dot dot-Explosive"></span>Explosive</span><span style="color:#555;font-size:14px">→</span><span class="beats-label">BEATS</span><span class="type-pill small pill-Prism"><span class="type-dot dot-Prism"></span>Prism</span></div>
+      <div class="counter-ref-item"><span class="type-pill small pill-Prism"><span class="type-dot dot-Prism"></span>Prism</span><span style="color:#555;font-size:14px">→</span><span class="beats-label">BEATS</span><span class="type-pill small pill-Lightning"><span class="type-dot dot-Lightning"></span>Lightning</span></div>
+      <div class="counter-ref-item"><span class="type-pill small pill-Lightning"><span class="type-dot dot-Lightning"></span>Lightning</span><span style="color:#555;font-size:14px">→</span><span class="beats-label">BEATS</span><span class="type-pill small pill-Explosive"><span class="type-dot dot-Explosive"></span>Explosive</span></div>
+      <div class="counter-ref-item"><span class="type-pill small pill-Stellar"><span class="type-dot dot-Stellar"></span>Stellar</span><span style="color:#555;font-size:14px">→</span><span class="beats-label">BEATS</span><span class="type-pill small pill-Abyssal"><span class="type-dot dot-Abyssal"></span>Abyssal</span></div>
+      <div class="counter-ref-item"><span class="type-pill small pill-Abyssal"><span class="type-dot dot-Abyssal"></span>Abyssal</span><span style="color:#555;font-size:14px">→</span><span class="beats-label">BEATS</span><span class="type-pill small pill-Stellar"><span class="type-dot dot-Stellar"></span>Stellar</span></div>
+      <div class="counter-ref-item last"><span class="type-pill small pill-Physical"><span class="type-dot dot-Physical"></span>Physical</span><span class="beats-label" style="margin-left:6px">NEUTRAL ALWAYS</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 2 — DEATH EFFECTS
+     ══════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="panel-2">
+  <div class="sh">Enemy death effects — elemental hazards on kill</div>
+  <div class="card">
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.7">
+      Death effects are <span class="hi">environmental hazards</span>, not targeted punishment.
+      Low chance <code>8–15%</code>, small radius <code>1–2 tiles</code>, short duration <code>1–3s</code>.
+      Primary design value: incentivise spreading towers out rather than clustering.
+    </div>
+  </div>
+
+  <!-- Physical -->
+  <div class="card" style="border-color:#1c1c1c">
+    <span class="type-pill pill-Physical"><span class="type-dot dot-Physical"></span>Physical</span>
+    <div style="margin-top:10px" class="muted">No death effect.</div>
+  </div>
+
+  <!-- Fire — Scorch -->
+  <div class="card" style="border-color:#EF9F2728">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Fire"><span class="type-dot dot-Fire"></span>Fire</span>
+      <span style="font-size:12px;font-weight:700;color:#FAC775;font-family:'Space Mono',monospace;background:#5C2E00;padding:2px 8px;border-radius:4px;border:1px solid #EF9F2744">Scorch</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box" style="border-color:#EF9F2733"><div class="stat-label">Chance</div><div class="stat-value">10%</div></div>
+      <div class="stat-box" style="border-color:#EF9F2733"><div class="stat-label">Duration</div><div class="stat-value">2s</div></div>
+      <div class="stat-box" style="border-color:#EF9F2733"><div class="stat-label">Affects</div><div class="stat-value">towers</div></div>
+    </div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.65;margin-bottom:6px">Tower damage output reduced ~25%.</div>
+    <div style="font-size:11px;color:#888;line-height:1.6;font-style:italic">Punishes high-<span class="kw kw-DPS">DPS</span> clusters.</div>
+  </div>
+
+  <!-- Ice — Deep Freeze -->
+  <div class="card" style="border-color:#378ADD28">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Ice"><span class="type-dot dot-Ice"></span>Ice</span>
+      <span style="font-size:12px;font-weight:700;color:#B5D4F4;font-family:'Space Mono',monospace;background:#0A3860;padding:2px 8px;border-radius:4px;border:1px solid #378ADD44">Deep Freeze</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box" style="border-color:#378ADD33"><div class="stat-label">Chance</div><div class="stat-value">12%</div></div>
+      <div class="stat-box" style="border-color:#378ADD33"><div class="stat-label">Duration</div><div class="stat-value">2s</div></div>
+      <div class="stat-box" style="border-color:#378ADD33"><div class="stat-label">Affects</div><div class="stat-value">towers</div></div>
+    </div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.65;margin-bottom:6px">Attack speed <span class="kw kw-slow">slow</span>ed on affected towers.</div>
+    <div style="font-size:11px;color:#888;line-height:1.6;font-style:italic">Extends enemy survival window.</div>
+  </div>
+
+  <!-- Toxic — Corrosion -->
+  <div class="card" style="border-color:#63992228">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Toxic"><span class="type-dot dot-Toxic"></span>Toxic</span>
+      <span style="font-size:12px;font-weight:700;color:#C0DD97;font-family:'Space Mono',monospace;background:#1E4208;padding:2px 8px;border-radius:4px;border:1px solid #63992244">Corrosion</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box" style="border-color:#63992233"><div class="stat-label">Chance</div><div class="stat-value">10%</div></div>
+      <div class="stat-box" style="border-color:#63992233"><div class="stat-label">Duration</div><div class="stat-value">3s</div></div>
+      <div class="stat-box" style="border-color:#63992233"><div class="stat-label">Affects</div><div class="stat-value">towers</div></div>
+    </div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.65;margin-bottom:6px">Effective range of nearby towers shrunk.</div>
+    <div style="font-size:11px;color:#888;line-height:1.6;font-style:italic">Longest duration debuff of all death effects.</div>
+  </div>
+
+  <!-- Explosive — Blast Scatter -->
+  <div class="card" style="border-color:#E24B4A28">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Explosive"><span class="type-dot dot-Explosive"></span>Explosive</span>
+      <span style="font-size:12px;font-weight:700;color:#F7C1C1;font-family:'Space Mono',monospace;background:#6B1818;padding:2px 8px;border-radius:4px;border:1px solid #E24B4A44">Blast Scatter</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box" style="border-color:#E24B4A33"><div class="stat-label">Chance</div><div class="stat-value">15%</div></div>
+      <div class="stat-box" style="border-color:#E24B4A33"><div class="stat-label">Duration</div><div class="stat-value">Instant</div></div>
+      <div class="stat-box" style="border-color:#E24B4A33"><div class="stat-label">Affects</div><div class="stat-value">enemies</div></div>
+    </div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.65;margin-bottom:6px">Pushes nearby enemies forward along path.</div>
+    <div style="font-size:11px;color:#888;line-height:1.6;font-style:italic">Helps enemies, not a tower debuff. Punishes letting Explosive enemies travel far.</div>
+  </div>
+
+  <!-- Prism — Scatter -->
+  <div class="card" style="border-color:#7F77DD28">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Prism"><span class="type-dot dot-Prism"></span>Prism</span>
+      <span style="font-size:12px;font-weight:700;color:#CECBF6;font-family:'Space Mono',monospace;background:#2E2875;padding:2px 8px;border-radius:4px;border:1px solid #7F77DD44">Scatter</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box" style="border-color:#7F77DD33"><div class="stat-label">Chance</div><div class="stat-value">10%</div></div>
+      <div class="stat-box" style="border-color:#7F77DD33"><div class="stat-label">Duration</div><div class="stat-value">2s</div></div>
+      <div class="stat-box" style="border-color:#7F77DD33"><div class="stat-label">Affects</div><div class="stat-value">towers</div></div>
+    </div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.65;margin-bottom:6px">Scrambles tower targeting mode randomly.</div>
+    <div style="font-size:11px;color:#888;line-height:1.6;font-style:italic">Disrupts decision-making rather than raw numbers.</div>
+  </div>
+
+  <!-- Lightning — Discharge -->
+  <div class="card" style="border-color:#C98B1A28">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Lightning"><span class="type-dot dot-Lightning"></span>Lightning</span>
+      <span style="font-size:12px;font-weight:700;color:#FAD690;font-family:'Space Mono',monospace;background:#6B3C00;padding:2px 8px;border-radius:4px;border:1px solid #C98B1A44">Discharge</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box" style="border-color:#C98B1A33"><div class="stat-label">Chance</div><div class="stat-value">8%</div></div>
+      <div class="stat-box" style="border-color:#C98B1A33"><div class="stat-label">Duration</div><div class="stat-value">1s</div></div>
+      <div class="stat-box" style="border-color:#C98B1A33"><div class="stat-label">Affects</div><div class="stat-value">towers</div></div>
+    </div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.65;margin-bottom:6px">Full <span class="kw kw-stun">stun</span> — towers cannot attack at all.</div>
+    <div style="font-size:11px;color:#888;line-height:1.6;font-style:italic">Lowest chance due to severity.</div>
+  </div>
+
+  <!-- Stellar — Sacred Pool -->
+  <div class="card" style="border-color:#EF9F2728">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Stellar"><span class="type-dot dot-Stellar"></span>Stellar</span>
+      <span style="font-size:12px;font-weight:700;color:#FAD690;font-family:'Space Mono',monospace;background:#3A1E00;padding:2px 8px;border-radius:4px;border:1px solid #EF9F2744">Sacred Pool</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box" style="border-color:#EF9F2733"><div class="stat-label">Chance</div><div class="stat-value">10%</div></div>
+      <div class="stat-box" style="border-color:#EF9F2733"><div class="stat-label">Duration</div><div class="stat-value">3s</div></div>
+      <div class="stat-box" style="border-color:#EF9F2733"><div class="stat-label">Affects</div><div class="stat-value">enemies</div></div>
+    </div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.65;margin-bottom:6px">Leaves a healing pool at death position. Enemies inside recover ~2–3% max HP per tick (every 0.5s).</div>
+    <div style="font-size:11px;color:#888;line-height:1.6;font-style:italic">Punishes killing Stellar enemies near choke points — the pool actively heals the wave behind them. First death effect that modifies enemy health directly.</div>
+  </div>
+
+  <!-- Abyssal — Curse Pulse -->
+  <div class="card" style="border-color:#AFA9EC28">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span class="type-pill pill-Abyssal"><span class="type-dot dot-Abyssal"></span>Abyssal</span>
+      <span style="font-size:12px;font-weight:700;color:#CECBF6;font-family:'Space Mono',monospace;background:#1C1850;padding:2px 8px;border-radius:4px;border:1px solid #AFA9EC44">Curse Pulse</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box" style="border-color:#AFA9EC33"><div class="stat-label">Chance</div><div class="stat-value">8%</div></div>
+      <div class="stat-box" style="border-color:#AFA9EC33"><div class="stat-label">Duration</div><div class="stat-value">2s</div></div>
+      <div class="stat-box" style="border-color:#AFA9EC33"><div class="stat-label">Affects</div><div class="stat-value">towers</div></div>
+    </div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.65;margin-bottom:6px">Tower damage output reduced for the window.</div>
+    <div style="font-size:11px;color:#888;line-height:1.6;font-style:italic">Stacks dangerously if multiple Abyssal enemies die near the same cluster.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 3 — TOWER CREATURES
+     ══════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="panel-3">
+  <div class="sh">Confirmed tower creatures</div>
+  <div class="card">
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.7">Multiple creatures exist per damage type. Hybrid-type creatures (multiple damage types) are planned. All are squishy egg-shaped monsters — attacks come from mouths, claws, or innate abilities. Never weapons or machines.</div>
+  </div>
+
+  <!-- Ploppi -->
+  <div class="card" style="border-color:#88878033">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span style="font-size:17px;font-weight:700;color:#e0e0e0;font-family:'Space Mono',monospace">Ploppi</span>
+      <span class="type-pill small pill-Physical"><span class="type-dot dot-Physical"></span>Physical</span>
+    </div>
+    <div class="row"><div class="row-label">Role</div><div class="row-val hi">Starter — Pure single-target <span class="kw kw-DPS">DPS</span></div></div>
+    <div class="row"><div class="row-label">Visual</div><div class="row-val muted">Purple plushy egg. Cream belly, nub arms, bead eyes, rosy cheeks, small head bumps.</div></div>
+    <div class="row"><div class="row-label">Attack</div><div class="row-val">Single bubble projectile, pops on impact. Single-target.</div></div>
+    <div class="row"><div class="row-label">Animation</div><div class="row-val muted">Idle → Attack → Projectile → Impact (splat)</div></div>
+    <div class="row"><div class="row-label">Utility</div><div class="row-val">None</div></div>
+    <div class="row last"><div class="row-label">Trade-off</div><div class="row-val" style="color:#4DDB91;font-weight:600">Full <span class="kw kw-DPS">DPS</span></div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body">Default starter. No status effect, no <span class="kw kw-DoT">DoT</span>. Pure single-target damage before players branch into elemental critters.</div></div>
+  </div>
+
+  <!-- Emberoo -->
+  <div class="card" style="border-color:#EF9F2733">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span style="font-size:17px;font-weight:700;color:#e0e0e0;font-family:'Space Mono',monospace">Emberoo</span>
+      <span class="type-pill small pill-Fire"><span class="type-dot dot-Fire"></span>Fire</span>
+    </div>
+    <div class="row"><div class="row-label">Role</div><div class="row-val hi">Piercing line <span class="kw kw-DPS">DPS</span> + weak <span class="status-pill sp-Burn" style="font-size:10px;padding:0 5px">Burn</span> <span class="kw kw-DoT">DoT</span></div></div>
+    <div class="row"><div class="row-label">Visual</div><div class="row-val muted">Orange egg, cream belly, flame horns, orange spots on back, nub arms.</div></div>
+    <div class="row"><div class="row-label">Attack</div><div class="row-val">Fire Breath — straight-line <span class="kw kw-pierce">pierce</span> flame through multiple enemies. Leaves <span class="status-pill sp-Burn" style="font-size:10px;padding:0 5px">Burn</span> <span class="kw kw-DoT">DoT</span>.</div></div>
+    <div class="row"><div class="row-label">Animation</div><div class="row-val muted">Idle → Windup → Breath → Piercing → Lingering Burn</div></div>
+    <div class="row"><div class="row-label">Utility</div><div class="row-val"><span class="kw kw-pierce">pierce</span> — hits multiple enemies in a line</div></div>
+    <div class="row last"><div class="row-label">Trade-off</div><div class="row-val" style="color:#FF9A3C;font-weight:600">Reduced initial damage</div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body">Melts <span class="kw kw-Cardboard">Cardboard</span> armor on hit. Reduced initial damage compensates for <span class="kw kw-pierce">pierce</span> utility.</div></div>
+  </div>
+
+  <!-- Sporello -->
+  <div class="card" style="border-color:#63992233">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <span style="font-size:17px;font-weight:700;color:#e0e0e0;font-family:'Space Mono',monospace">Sporello</span>
+      <span class="type-pill small pill-Toxic"><span class="type-dot dot-Toxic"></span>Toxic</span>
+    </div>
+    <div class="row"><div class="row-label">Role</div><div class="row-val hi"><span class="kw kw-AoE">AoE</span> stall + strong <span class="status-pill sp-Blighted" style="font-size:10px;padding:0 5px">Blighted</span> <span class="kw kw-DoT">DoT</span> + <span class="kw kw-slow">slow</span></div></div>
+    <div class="row"><div class="row-label">Visual</div><div class="row-val muted">Purple mushroom cap with cream spots, round squishy body, stubby legs, rosy cheeks.</div></div>
+    <div class="row"><div class="row-label">Attack</div><div class="row-val">Toxic Spores — squishes down, releases spore cloud over adjacent tile square. Zero initial damage.</div></div>
+    <div class="row"><div class="row-label">Animation</div><div class="row-val muted">Idle → Windup → Squish Down → Release Spores → Poisons Adjacent Tiles</div></div>
+    <div class="row"><div class="row-label">Utility</div><div class="row-val"><span class="kw kw-AoE">AoE</span> square coverage + persistent <span class="kw kw-slow">slow</span> (<span class="status-pill sp-Blighted" style="font-size:10px;padding:0 5px">Blighted</span>)</div></div>
+    <div class="row last"><div class="row-label">Trade-off</div><div class="row-val" style="color:#FF6B6B;font-weight:600">Zero initial damage</div></div>
+    <div class="design-note"><div class="design-note-label">DESIGN NOTE</div><div class="design-note-body">Stronger <span class="kw kw-DoT">DoT</span> than Emberoo offsets zero initial damage. Bypasses <span class="kw kw-Cardboard">Cardboard</span> armor entirely.</div></div>
+  </div>
+
+  <div class="card" style="border-color:#2a2a2a">
+    <div style="font-size:9px;color:#777;font-family:'Space Mono',monospace;letter-spacing:0.12em;margin-bottom:8px">ROSTER STATUS</div>
+    <div class="pending">Ice, Explosive, Prism, Lightning, Stellar, and Abyssal tower creatures are not yet named or designed. Each type will have multiple creatures with distinct roles. Hybrid-type creatures are planned but none confirmed yet.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 4 — ENEMY CREATURES
+     ══════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="panel-4">
+  <div class="sh">Enemy creature system</div>
+  <div class="card">
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.7">Enemies share the elemental vocabulary of towers but express it differently. Enemy elemental type governs <span class="hi">which towers deal bonus damage to them</span> and <span class="hi">what death effect triggers on their death</span>.</div>
+  </div>
+
+  <div class="sh">Towers vs enemies — key differences</div>
+  <div class="two-col">
+    <div class="card"><div class="card-title">TOWER CREATURES</div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Stationary on grid tiles</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Deal elemental damage to enemies</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Apply <span class="status-pill sp-Burn" style="font-size:10px;padding:0 5px">Burn</span>, <span class="status-pill sp-Frost" style="font-size:10px;padding:0 5px">Frost</span>, etc. on hit</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Have no health — cannot be killed</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Counter enemies by type</span></div>
+    </div>
+    <div class="card"><div class="card-title">ENEMY CREATURES</div>
+      <div class="check-item"><span class="check-mark" style="color:#7F77DD">✓</span><span class="check-text">Walk a fixed locked tile path</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#7F77DD">✓</span><span class="check-text">Have an elemental type</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#7F77DD">✓</span><span class="check-text">Express elements via death effects</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#7F77DD">✓</span><span class="check-text">Have health that depletes</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#7F77DD">✓</span><span class="check-text">Can have <span class="kw kw-Cardboard">Cardboard</span> or <span class="kw kw-EnergyShield">Energy Shield</span></span></div>
+    </div>
+  </div>
+
+  <div class="sh">Confirmed mechanics</div>
+  <div class="card">
+    <div class="row"><div class="row-label">Path type</div><div class="row-val hi">Fixed locked tile path — enemies cannot deviate</div></div>
+    <div class="row"><div class="row-label">Armor types</div><div class="row-val"><span class="kw kw-Cardboard">Cardboard</span> <span style="color:#aaa">and / or</span> <span class="kw kw-EnergyShield">Energy Shield</span></div></div>
+    <div class="row"><div class="row-label">Death effects</div><div class="row-val">Per elemental type — see Death Effects tab</div></div>
+    <div class="row last"><div class="row-label">Death radius</div><div class="row-val muted">1–2 tiles from death position</div></div>
+  </div>
+
+  <div class="card" style="border-color:#6B181833"><div class="card-title">PENDING — ENEMY ATTACK BEHAVIOR</div>
+    <div class="pending">Whether enemies also deal elemental damage on attack (in addition to death effects) is currently undecided. Options: enemies only deal flat path-progress damage, or they carry elemental attack types that can debuff towers they pass near.</div>
+  </div>
+
+  <div class="card" style="border-color:#2a2a2a">
+    <div style="font-size:9px;color:#777;font-family:'Space Mono',monospace;letter-spacing:0.12em;margin-bottom:8px">ROSTER STATUS</div>
+    <div class="pending">No enemy creatures are named or designed yet. Health values, speed, wave composition, and armor configurations are all pending. Enemy roster should stress-test the counter triangles — mix types within each triangle to punish mono-element loadouts.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 5 — PLACEMENT & GRID
+     ══════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="panel-5">
+  <div class="sh">Core rules</div>
+  <div class="card">
+    <div class="row"><div class="row-label">Grid type</div><div class="row-val hi">Tile-based — towers snap to tile centers only</div></div>
+    <div class="row"><div class="row-label">Player movement</div><div class="row-val">Full 3D free movement around the map</div></div>
+    <div class="row"><div class="row-label">Restriction</div><div class="row-val">Towers cannot be placed on enemy path tiles</div></div>
+    <div class="row"><div class="row-label">Enemy path</div><div class="row-val">Fixed locked tile path — enemies cannot deviate</div></div>
+    <div class="row last"><div class="row-label">Currency</div><div class="row-val">Player buys the tile before placing — spending occurs on tile purchase</div></div>
+  </div>
+
+  <div class="sh">Placement flow</div>
+  <div class="card">
+    <ol>
+      <li>Select a tower creature from your loadout</li>
+      <li>Spend currency to purchase the target tile</li>
+      <li>A ghost preview of the monster appears on the tile</li>
+      <li>Select the tile and press <span class="hi">Confirm</span></li>
+      <li>Monster is placed at the tile center</li>
+      <li>Monster immediately begins idle animation and attacks the furthest enemy in range</li>
+    </ol>
+  </div>
+
+  <div class="sh">Targeting modes</div>
+  <div class="card">
+    <div class="targeting-row" style="border-bottom:1px solid #333">
+      <span class="targeting-mode" style="color:#EF9F27">First <span style="font-size:9px;color:#C98B1A;margin-left:4px">DEFAULT</span></span>
+      <span class="muted">Furthest along path — default on placement</span>
+    </div>
+    <div class="targeting-row" style="border-bottom:1px solid #333">
+      <span class="targeting-mode" style="color:#e8e8e8">Last</span>
+      <span class="muted">Least path progress — good for stacking debuffs</span>
+    </div>
+    <div class="targeting-row" style="border-bottom:1px solid #333">
+      <span class="targeting-mode" style="color:#e8e8e8">Strongest</span>
+      <span class="muted">Highest current HP — focus fire on mini-bosses</span>
+    </div>
+    <div class="targeting-row" style="border-bottom:1px solid #333">
+      <span class="targeting-mode" style="color:#e8e8e8">Weakest</span>
+      <span class="muted">Lowest HP — clean up partially damaged units</span>
+    </div>
+    <div class="targeting-row">
+      <span class="targeting-mode" style="color:#e8e8e8">Nearest</span>
+      <span class="muted">Physically closest — ignores exit proximity</span>
+    </div>
+  </div>
+
+  <div class="sh">Pending decisions</div>
+  <div class="card" style="border-color:#1c1c1c">
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Grid tile dimensions and map size</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Max towers per player</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Tower upgrade / evolution branching design</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Sell / refund rules</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Tower rotation on placement</span></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 6 — ARCHITECTURE
+     ══════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="panel-6">
+  <div class="sh">Core rule</div>
+  <div class="card" style="border-color:#27500A44">
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.7"><span class="hi">Server owns all game state.</span> Client never validates logic. Anything affecting gold, damage, or placement is server-authoritative.</div>
+  </div>
+
+  <div class="sh">Responsibility split</div>
+  <div class="two-col">
+    <div class="card"><div class="card-title">SERVER</div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Mob spawning, path movement, and death</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Tower validation, spawning, attacking, selling</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">All damage calculations and elemental counter logic</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Gold / currency values</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Status effect application and timers (CollectionService)</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Death effect chance rolls + radius checks</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Wave state and base health</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#639922">✓</span><span class="check-text">Data saving</span></div>
+    </div>
+    <div class="card"><div class="card-title">CLIENT</div>
+      <div class="check-item"><span class="check-mark" style="color:#378ADD">✓</span><span class="check-text">Visual interpolation of enemy CFrame movement</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#378ADD">✓</span><span class="check-text">Ghost preview during placement</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#378ADD">✓</span><span class="check-text">All UI updates (gold, wave, health bars)</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#378ADD">✓</span><span class="check-text">Animation playback (idle, attack, death)</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#378ADD">✓</span><span class="check-text">Sound and visual effects</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#378ADD">✓</span><span class="check-text">Input detection (clicks, confirm, cancel, targeting)</span></div>
+      <div class="check-item"><span class="check-mark" style="color:#378ADD">✓</span><span class="check-text">Camera control</span></div>
+    </div>
+  </div>
+
+  <div class="sh">Folder structure</div>
+  <div class="card"><div class="card-title">REPLICATEDSTORAGE</div>
+    <pre>ReplicatedStorage/
+  Towers/       ← tower templates (cloned on place)
+  Enemies/      ← enemy templates
+  Shared/       ← stats, wave configs, utility modules
+  Events/       ← RemoteEvents
+  Functions/    ← RemoteFunctions</pre>
+  </div>
+  <div class="card"><div class="card-title">WORKSPACE (RUNTIME)</div>
+    <pre>Workspace/
+  Mobs/         ← active enemy models at runtime
+  Towers/       ← placed tower models at runtime
+  Map/          ← active map model
+  Info/         ← shared state (Wave, GameRunning…)</pre>
+  </div>
+
+  <div class="sh">Network optimisation</div>
+  <div class="card">
+    <div class="row"><div class="row-label">Enemy ownership</div><div class="row-val">Network Ownership → <code style="color:#C98B1A">nil</code> (server) on all mobs</div></div>
+    <div class="row"><div class="row-label">Pos. updates</div><div class="row-val"><code style="color:#7F77DD">UnreliableRemoteEvents</code> for frequent positional updates</div></div>
+    <div class="row"><div class="row-label">Movement</div><div class="row-val muted">Client interpolates CFrame. Server sends start time + speed. Client calculates via Path:Evaluate(elapsed × speed).</div></div>
+    <div class="row"><div class="row-label">Bandwidth</div><div class="row-val muted">~50KB/s per player. Batch events per frame, not per shot.</div></div>
+    <div class="row last"><div class="row-label">Models</div><div class="row-val muted">Server stores ID, health, path progress only. Client renders visual models.</div></div>
+  </div>
+
+  <div class="sh">Status effect system</div>
+  <div class="card">
+    <div class="row"><div class="row-label">Approach</div><div class="row-val"><code style="color:#639922">CollectionService</code> tags — avoids per-enemy timer scripts</div></div>
+    <div class="divider"></div>
+    <div style="font-size:12px;color:#aaa;line-height:1.8;margin-bottom:12px">Tower hits enemy → server adds tag (<span class="status-pill sp-Burn">Burn</span>, <span class="status-pill sp-Frost">Frost</span>, <span class="status-pill sp-Blighted">Blighted</span>…) + modifier attribute → central EffectManager ticks all tagged objects → duration counts down → tag removed at 0.</div>
+    <div class="divider"></div>
+    <div class="row"><div class="row-label">Overlap</div><div class="row-val muted">Cumulative <span class="kw kw-DoT">DoT</span> — Toxic stacks</div></div>
+    <div class="row"><div class="row-label">Refresh</div><div class="row-val muted">Duration resets — used for stuns</div></div>
+    <div class="row"><div class="row-label">Queue</div><div class="row-val muted">Prolonged debuffs line up</div></div>
+    <div class="row last"><div class="row-label">Ignore</div><div class="row-val muted">Boss lockout prevention</div></div>
+  </div>
+
+  <div class="card" style="border-color:#EF9F2733"><div class="card-title">SPECIAL CASE — SACRED POOL (STELLAR DEATH)</div>
+    <div style="font-size:12px;color:#aaa;line-height:1.8">Unlike other death effects which apply tags to towers or push enemies, the Stellar <span class="sacred-pool">Sacred Pool</span> is a physical AoE object placed in the world at death position. It requires its own system:</div>
+    <div class="divider"></div>
+    <div class="row"><div class="row-label">Object type</div><div class="row-val">World-space <span class="kw kw-AoE">AoE</span> zone spawned at death tile</div></div>
+    <div class="row"><div class="row-label">Radius</div><div class="row-val">1 tile</div></div>
+    <div class="row"><div class="row-label">Heal per tick</div><div class="row-val">~2–3% enemy max HP</div></div>
+    <div class="row"><div class="row-label">Tick rate</div><div class="row-val">Every 0.5s</div></div>
+    <div class="row"><div class="row-label">Duration</div><div class="row-val">3s (6 ticks max)</div></div>
+    <div class="row last"><div class="row-label">Implementation</div><div class="row-val muted">Pool object spawned server-side. Per-tick radius check against living enemies. Separate from CollectionService tag system — cannot reuse debuff framework.</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 7 — DESIGN PHILOSOPHY
+     ══════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="panel-7">
+  <div class="sh">Core design rules</div>
+
+  <div class="card"><div class="card-title">THE UTILITY TRADE-OFF</div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.75;margin-bottom:12px">Every critter either deals strong upfront <span class="kw kw-DPS">DPS</span> or supplements the defense through utility. Not both at full power. The more <span class="kw kw-CC">CC</span> or utility a critter brings, the less — or zero — initial damage it deals.</div>
+    <div class="divider"></div>
+    <div style="display:flex;gap:12px;margin-bottom:7px;align-items:flex-start"><span style="min-width:72px;font-size:12px;font-weight:700;color:#f0f0f0;font-family:'Space Mono',monospace;flex-shrink:0">Ploppi</span><span style="font-size:12px;color:#4DDB91;line-height:1.6">Full <span class="kw kw-DPS">DPS</span> — no utility, no <span class="kw kw-DoT">DoT</span></span></div>
+    <div style="display:flex;gap:12px;margin-bottom:7px;align-items:flex-start"><span style="min-width:72px;font-size:12px;font-weight:700;color:#f0f0f0;font-family:'Space Mono',monospace;flex-shrink:0">Emberoo</span><span style="font-size:12px;color:#FF9A3C;line-height:1.6">Reduced initial + <span class="kw kw-pierce">pierce</span> utility + weak <span class="status-pill sp-Burn" style="font-size:10px;padding:0 5px">Burn</span> <span class="kw kw-DoT">DoT</span></span></div>
+    <div style="display:flex;gap:12px;align-items:flex-start"><span style="min-width:72px;font-size:12px;font-weight:700;color:#f0f0f0;font-family:'Space Mono',monospace;flex-shrink:0">Sporello</span><span style="font-size:12px;color:#FF6B6B;line-height:1.6">Zero initial + <span class="kw kw-AoE">AoE</span> + strong <span class="status-pill sp-Blighted" style="font-size:10px;padding:0 5px">Blighted</span> <span class="kw kw-DoT">DoT</span> + <span class="kw kw-slow">slow</span></span></div>
+  </div>
+
+  <div class="card"><div class="card-title">DEATH EFFECTS ARE ENVIRONMENTAL, NOT PUNITIVE</div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.75">Chances stay low (8–15%), radii small (1–2 tiles), durations short (1–3s). They should feel like natural hazards. Primary design value: incentivise spreading towers out rather than clustering.</div>
+  </div>
+
+  <div class="card"><div class="card-title">COUNTER SYSTEM REWARDS DIVERSIFICATION</div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.75">Three counter triangles mean a mono-type loadout gets hard-countered by specific enemy waves. Wave design should deliberately mix types within a triangle to punish lazy loadouts.</div>
+  </div>
+
+  <div class="card"><div class="card-title">PHYSICAL IS THE SAFE NEUTRAL CHOICE</div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.75">Physical has no counter bonuses and no type weaknesses. It is permanently gated by <span class="kw kw-Cardboard">Cardboard</span> armor instead — reliable baseline, not dominant.</div>
+  </div>
+
+  <div class="card"><div class="card-title">TOWERS ARE MONSTERS, NOT MACHINES</div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.75">All tower creatures are squishy, expressive, egg-shaped monsters. Attacks come from mouths, claws, or innate abilities — never weapons. Art should hint at damage type: flame horns for Fire, mushroom cap for Toxic, etc.</div>
+  </div>
+
+  <div class="card"><div class="card-title">PRICE INFLATION ON EVOLVED TOWERS</div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.75">Each additional copy of the same evolved tower costs 10–45% more than the last. Forces loadout diversification, prevents spamming one dominant unit.</div>
+  </div>
+
+  <div class="card"><div class="card-title">DATA-DRIVEN STATS, ONE MASTER MODULE</div>
+    <div style="font-size:13px;color:#c8c8c8;line-height:1.75">All towers share one master stats ModuleScript. DamageTypes is an array (not a single string) to support hybrid critters. Stats are pulled from config — never unique scripts per tower.</div>
+  </div>
+
+  <div class="sh">Open design questions</div>
+  <div class="card" style="border-color:#6B181833">
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Bonus damage multiplier — 1.5× or 2×?</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Do enemies deal elemental damage on attack, or is elemental expression purely a death mechanic?</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Can enemies be hybrid elemental types like towers?</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Max tower limit per player?</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Upgrade / evolution branching design?</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Sell / refund rules?</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Grid tile dimensions and map size?</span></div>
+    <div class="open-q"><span class="open-q-mark">?</span><span class="open-q-text">Currency naming?</span></div>
+  </div>
+</div>
+
+</div><!-- #content -->
+
+<script>
+  function switchTab(idx) {
+    document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+    document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+  }
+</script>
+</body>
+</html>
